@@ -1,0 +1,11 @@
+{
+  "name": "3D Demo",
+  "version": "1.0.0",
+  "identifier": "com.freebsdx.scene3d",
+  "executable": "bin/scene3d",
+  "icon": "Resources/icon.svg",
+  "permissions": [
+    "com.freebsdx.permission.UI"
+  ],
+  "mime_types": []
+}
