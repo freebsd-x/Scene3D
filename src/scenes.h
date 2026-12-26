@@ -1,5 +1,6 @@
 #pragma once
 
+#include "x3d/gltf.h"
 #include "x3d/scene.h"
 
 #include <functional>
@@ -17,5 +18,7 @@ struct Stage {
 
 Stage shapes();
 Stage planets();
+// A model from a file, turning on a floor in the sun. No scene in it if the model shows nothing.
+Stage model(fbx::x3d::Model m);
 
 }  // namespace demo

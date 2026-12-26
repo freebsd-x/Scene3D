@@ -9,6 +9,9 @@ using fbx::xkit::tr;
 
 namespace {
 
+// The light of a room, and of the sun in it: the same in every scene.
+constexpr Color kRoomLight{0.24f, 0.26f, 0.32f}, kSunlight{1, 0.96f, 0.88f};
+
 // A ring lying flat, `thick` through: a shape made here, a corner at a time.
 std::shared_ptr<const Mesh> ring(float radius, float thick, int around = 96, int across = 24, float flat = 1) {
     std::vector<Vertex> v;
@@ -46,7 +49,7 @@ Stage shapes() {
     Scene& scene = *s.scene;
     Node& root = scene.root();
     scene.sky = Color::fromSrgb(30, 36, 50);
-    scene.ambient = {0.24f, 0.26f, 0.32f};
+    scene.ambient = kRoomLight;
 
     // The table they're on.
     Node& table = root.add(Mesh::box({5.4f, 0.12f, 3.6f}), {.base = Color::fromSrgb(148, 156, 170), .rough = 0.85f});
@@ -75,7 +78,7 @@ Stage shapes() {
     glass.turn = Quat::around({0, 1, 0}, degrees(-12));
 
     Node& sun = root.add("sun");
-    sun.light = Light{.color = {1, 0.96f, 0.88f}, .power = s.power};
+    sun.light = Light{.color = kSunlight, .power = s.power};
     sun.turn = Quat::looking({-0.6f, -1, -0.55f});
     s.light = &sun;
     Node& lamp = root.add("lamp");
@@ -149,6 +152,49 @@ Stage planets() {
         }
     };
     s.move(1);
+    return s;
+}
+
+namespace {
+// The room a node and all under it take, in the world.
+void roomOf(const Node& n, const Mat4& above, Box& room) {
+    const Mat4 world = above * n.placement();
+    for (const Part& p : n.parts)
+        if (p.mesh) room.add(transformed(world, p.mesh->bounds()));
+    for (const auto& c : n.children()) roomOf(*c, world, room);
+}
+}  // namespace
+
+Stage model(Model m) {
+    Stage s;
+    Box room;
+    if (m.root) roomOf(*m.root, {}, room);
+    if (room.empty() || !finite(room.low) || !finite(room.high)) return s;
+    const float size = std::max(length(room.high - room.low), 1e-4f);
+    s.scene = std::make_shared<Scene>();
+    s.scene->sky = Color::fromSrgb(30, 34, 44);
+    s.scene->ambient = kRoomLight;
+    // Stood on a floor at its lowest, its middle over the floor's: it turns about that.
+    Node& table = s.scene->root().add(tr("Model"));
+    Node& placed = table.add(std::move(m.root));
+    placed.move = placed.move - Vec3{room.centre().x, room.low.y, room.centre().z};
+    s.scene->root().add(Mesh::plane(size * 4, size * 4), {.base = Color::fromSrgb(120, 124, 132), .rough = 0.9f}).name = tr("Table");
+    Node& sun = s.scene->root().add(tr("Sunlight"));
+    sun.light = Light{.color = kSunlight, .power = 1, .shadows = true};
+    // From the side, so that the shade falls where it's seen.
+    sun.turn = Quat::looking(Vec3{-4, -5, 1});
+    s.light = &sun;
+    s.power = 1;
+    s.middle = {0, (room.high.y - room.low.y) / 2, 0};
+    s.from = s.middle + Vec3{11, 8, 20} * (size / 16);
+    Node& eye = camera(s, 40);
+    eye.camera->near = size / 200;
+    eye.camera->far = size * 40;
+    // It turns to be seen from every side; and moves as its file says, if that says anything.
+    s.move = [&table, moves = std::move(m.animations)](float seconds) {
+        if (!moves.empty()) moves.front().apply(seconds);
+        table.turn = Quat::around({0, 1, 0}, seconds * 0.5f);
+    };
     return s;
 }
 
