@@ -126,10 +126,20 @@ int main() {
     reset->setFontSize(textSize(TextRole::Body));
     reset->setFixedSize(0, 28);
 
-    const auto bar = std::make_shared<FlexRow>(std::vector<std::shared_ptr<Widget>>{
-        choose, another, told, words(tr("Lighting"), ThemeRole::Text), light, words(tr("Motion"), ThemeRole::Text), moving, reset});
-    bar->setCrossAxisAlignment(CrossAxisAlignment::Center);
-    bar->setGap(space::m);
+    // Two rows: in one they ran out of a narrow window, or one shown at 200%.
+    const auto row = [](std::vector<std::shared_ptr<Widget>> in) {
+        auto r = std::make_shared<FlexRow>(std::move(in));
+        r->setCrossAxisAlignment(CrossAxisAlignment::Center);
+        r->setGap(space::m);
+        return r;
+    };
+    const auto apart = std::make_shared<Spacer>(0, 0, true);
+    told->setWrap(true);
+    const auto bar = std::make_shared<FlexColumn>(std::vector<std::shared_ptr<Widget>>{
+        row({choose, another, told}),
+        row({words(tr("Lighting"), ThemeRole::Text), light, words(tr("Motion"), ThemeRole::Text), moving, apart, reset})});
+    bar->setCrossAxisAlignment(CrossAxisAlignment::Stretch);
+    bar->setGap(space::s);
     bar->setPadding(space::m);
     bar->setBackgroundColor(ThemeRole::Surface);
 
