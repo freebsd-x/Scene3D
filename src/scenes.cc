@@ -191,9 +191,10 @@ Stage model(Model m) {
     eye.camera->near = size / 200;
     eye.camera->far = size * 40;
     // It turns to be seen from every side; and moves as its file says, if that says anything.
-    s.move = [&table, moves = std::move(m.animations)](float seconds) {
-        if (!moves.empty()) moves.front().apply(seconds);
-        table.turn = Quat::around({0, 1, 0}, seconds * 0.5f);
+    s.move = [&table, moves = std::move(m.animations), at = 0.0f](float seconds) mutable {
+        at += seconds;
+        if (!moves.empty()) moves.front().apply(at);
+        table.turn = Quat::around({0, 1, 0}, at * 0.5f);
     };
     return s;
 }
