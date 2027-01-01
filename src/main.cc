@@ -97,7 +97,6 @@ int main() {
     const auto open = [&] {
         if (!bus) return;
         XFileDialog::pickToOpen(*bus, tr("Open a 3D Model"), "", [&](XFileDialog::Picked p) {
-            choose->setSelected(static_cast<int>(now));
             if (p.cancelled) return view->redraw();
             if (!p.fd) return told->setText(trf("Couldn't open that file: {0}", {p.error}));
             auto read = modelFrom(p.fd.get());
@@ -110,13 +109,12 @@ int main() {
             demo::Stage made = demo::model(std::move(*read));
             if (!made.scene) return told->setText(tr("This model has nothing to show."));
             stages[kModel] = std::move(made);
-            choose->setSelected(static_cast<int>(kModel));
+            choose->setSelected(-1);   // (neither of the two scenes)
             show(kModel);
             if (without) told->setText(trf("Shown without {0} of its features.", {std::to_string(without)}));
         });
     };
-    choose = std::make_shared<SegmentedControlWidget>(std::vector<std::string>{tr("Shapes"), tr("Planets"), tr("Model")}, 0, [&](int i) {
-        if (static_cast<size_t>(i) == kModel && !stages[kModel].scene) return open();   // (none yet: pick one)
+    choose = std::make_shared<SegmentedControlWidget>(std::vector<std::string>{tr("Shapes"), tr("Planets")}, 0, [&](int i) {
         show(static_cast<size_t>(i));
     });
     const auto another = std::make_shared<ButtonWidget>(tr("Open model…"), open);
